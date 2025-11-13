@@ -1,0 +1,404 @@
+<!-- IngenioLab – Detector de Color (transparente, sin scroll, animado, responsive) -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Detector de Color – IngenioLab</title>
+<style>
+  /* Fondo transparente y sin scroll */
+  html, body{
+    margin:0; padding:0; height:100%;
+    background: transparent !important;
+    overflow: hidden !important;          /* sin barra de scroll */
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial;
+    color:#e6e8ef;
+  }
+
+  /* Animación de entrada */
+  @keyframes fadeSlideUp { from{opacity:0; transform:translateY(28px)} to{opacity:1; transform:translateY(0)} }
+
+  .wrap{
+    max-width:960px; margin:0 auto; padding:16px;
+    animation: fadeSlideUp .8s ease-out both;
+  }
+
+  .title{margin:0 0 8px; font-size:clamp(22px,4.6vw,34px); line-height:1.1}
+  .lead{margin:0 0 14px; color:#aeb4c6; font-size:14px}
+
+  /* Tarjeta flotante con fondo semi para que el sitio detrás siga viendo su fondo */
+  .card{
+    background: rgba(23,28,46,.85);
+    border:1px solid rgba(230,232,239,.16);
+    border-radius:16px;
+    box-shadow:0 10px 28px rgba(0,0,0,.35);
+    padding:14px;
+  }
+
+  .grid{
+    display:grid; gap:14px;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 880px){
+    .grid{ grid-template-columns: 1.1fr .9fr; }
+  }
+
+  .controls{
+    display:grid; gap:10px;
+  }
+
+  .row{display:grid; gap:10px}
+  @media (min-width:620px){ .row{ grid-template-columns: 1fr 1fr } }
+
+  label{font-size:12px; color:#aeb4c6; margin-bottom:4px; display:block}
+  input[type="text"], input[type="color"]{
+    width:100%; border-radius:12px; padding:10px;
+    border:1px solid rgba(230,232,239,.2);
+    background:rgba(255,255,255,.03); color:#e6e8ef;
+  }
+
+  .btn{
+    cursor:pointer; border:0; border-radius:12px; padding:10px 14px; font-weight:700;
+    background:linear-gradient(135deg,#7fa3ff,#33c1a8); color:#0b0f1a;
+    box-shadow:0 10px 28px rgba(0,0,0,.35);
+  }
+  .ghost{background:transparent; color:#e6e8ef; border:1px solid rgba(230,232,239,.25)}
+
+  .preview{
+    display:grid; gap:12px;
+  }
+
+  .swatch{
+    border-radius:14px; overflow:hidden; border:1px solid rgba(230,232,239,.18);
+    display:grid; grid-template-columns: 1fr; min-height:160px;
+  }
+  .swatch-top{
+    min-height:110px; display:grid; place-items:center; position:relative;
+  }
+  .swatch-contrast{
+    position:absolute; inset:auto 10px 10px auto; padding:6px 10px; border-radius:999px;
+    background:rgba(0,0,0,.35); color:#fff; font-size:12px; border:1px solid rgba(255,255,255,.35)
+  }
+  .swatch-bottom{
+    background:rgba(0,0,0,.25); padding:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between
+  }
+
+  .kvs{display:grid; gap:8px}
+  .kv{
+    background:rgba(255,255,255,.04); border:1px solid rgba(230,232,239,.16);
+    border-radius:12px; padding:10px; display:grid; gap:6px
+  }
+  .kv .key{font-size:12px; color:#aeb4c6}
+  .kv .val{font-size:16px; font-weight:800; word-break:break-all}
+  .copy{
+    cursor:pointer; border:1px solid rgba(230,232,239,.2); border-radius:10px; padding:6px 10px; font-size:12px; background:transparent; color:#e6e8ef;
+  }
+
+  /* chips */
+  .chip{display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px;
+    border:1px solid rgba(230,232,239,.2); font-size:12px; color:#aeb4c6}
+
+  /* Accesibilidad foco */
+  :focus-visible{outline:2px solid #7fa3ff; outline-offset:2px; border-radius:8px}
+</style>
+</head>
+<body>
+  <main class="wrap">
+
+    <section class="grid">
+      <!-- Controles -->
+      <div class="card controls">
+        <div class="row">
+          <div>
+            <label for="picker">Selecciona color</label>
+            <input id="picker" type="color" value="#33c1a8"/>
+          </div>
+          <div>
+            <label for="hexInput">HEX (edita o pega)</label>
+            <input id="hexInput" type="text" placeholder="#RRGGBB" value="#33c1a8"/>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="rgbInput">RGB (r,g,b)</label>
+            <input id="rgbInput" type="text" placeholder="51, 193, 168"/>
+          </div>
+          <div style="display:flex; gap:10px; align-items:end">
+            <button class="btn" id="applyBtn" type="button">Aplicar</button>
+            <button class="btn ghost" id="eyedrop" type="button">Cuenta-gotas</button>
+          </div>
+        </div>
+
+        <div class="chip" id="status">Listo</div>
+      </div>
+
+      <!-- Vista previa y resultados -->
+      <div class="card preview">
+        <div class="swatch">
+          <div class="swatch-top" id="swatchTop">
+            <div class="swatch-contrast" id="contrastChip">AA</div>
+            <div id="swatchText" style="font-weight:800; font-size:18px; text-shadow:0 1px 2px rgba(0,0,0,.35)">Vista previa</div>
+          </div>
+          <div class="swatch-bottom">
+            <span class="chip" id="pantoneChip">Pantone: —</span>
+            <button class="copy" id="copyAll">Copiar todo</button>
+          </div>
+        </div>
+
+        <div class="kvs">
+          <div class="kv">
+            <div class="key">HEX</div>
+            <div class="val" id="hexVal">—</div>
+            <button class="copy" data-copy="#hexVal">Copiar</button>
+          </div>
+          <div class="kv">
+            <div class="key">RGB</div>
+            <div class="val" id="rgbVal">—</div>
+            <button class="copy" data-copy="#rgbVal">Copiar</button>
+          </div>
+          <div class="kv">
+            <div class="key">CMYK</div>
+            <div class="val" id="cmykVal">—</div>
+            <button class="copy" data-copy="#cmykVal">Copiar</button>
+          </div>
+          <div class="kv">
+            <div class="key">Pantone (aprox.)</div>
+            <div class="val" id="pantoneVal">—</div>
+            <button class="copy" data-copy="#pantoneVal">Copiar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+(() => {
+  const $ = (s, r=document)=> r.querySelector(s);
+  const $$ = (s, r=document)=> Array.from(r.querySelectorAll(s));
+  const clamp = (v, a, b)=> Math.min(b, Math.max(a, v));
+  const toHex2 = n => n.toString(16).padStart(2,'0');
+  const fmtPct = n => Math.round(n*100);
+
+  const picker = $('#picker');
+  const hexInput = $('#hexInput');
+  const rgbInput = $('#rgbInput');
+  const applyBtn = $('#applyBtn');
+  const eyedropBtn = $('#eyedrop');
+  const statusChip = $('#status');
+
+  const swatchTop = $('#swatchTop');
+  const swatchText = $('#swatchText');
+  const contrastChip = $('#contrastChip');
+  const pantoneChip = $('#pantoneChip');
+
+  const hexVal = $('#hexVal');
+  const rgbVal = $('#rgbVal');
+  const cmykVal = $('#cmykVal');
+  const pantoneVal = $('#pantoneVal');
+  const copyAll = $('#copyAll');
+
+  // ---- Conversión base ----
+  function hexToRgb(hex){
+    const m = String(hex).trim().replace('#','');
+    if(!/^[0-9a-fA-F]{6}$/.test(m)) return null;
+    return { r: parseInt(m.slice(0,2),16), g: parseInt(m.slice(2,4),16), b: parseInt(m.slice(4,6),16) };
+  }
+  function rgbToHex(r,g,b){ return '#'+toHex2(r)+toHex2(g)+toHex2(b); }
+
+  function parseRgbText(txt){
+    const parts = String(txt).split(',').map(v => parseInt(v,10));
+    if(parts.length!==3 || parts.some(x => Number.isNaN(x))) return null;
+    return { r: clamp(parts[0],0,255), g: clamp(parts[1],0,255), b: clamp(parts[2],0,255) };
+  }
+
+  function rgbToCmyk(r,g,b){
+    const R=r/255, G=g/255, B=b/255;
+    const K = 1 - Math.max(R,G,B);
+    if (K === 1) return { c:0, m:0, y:0, k:100 };
+    const C = (1-R-K)/(1-K);
+    const M = (1-G-K)/(1-K);
+    const Y = (1-B-K)/(1-K);
+    return { c: Math.round(C*100), m: Math.round(M*100), y: Math.round(Y*100), k: Math.round(K*100) };
+  }
+
+  // sRGB -> XYZ -> Lab para distancia perceptual
+  function srgbToLin(c){ c/=255; return c<=0.04045 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); }
+  function rgbToXyz(r,g,b){
+    const R=srgbToLin(r), G=srgbToLin(g), B=srgbToLin(b);
+    return {
+      x: (0.4124564*R + 0.3575761*G + 0.1804375*B),
+      y: (0.2126729*R + 0.7151522*G + 0.0721750*B),
+      z: (0.0193339*R + 0.1191920*G + 0.9503041*B)
+    };
+  }
+  function xyzToLab(x,y,z){
+    // D65 reference white
+    const Xn=0.95047, Yn=1.00000, Zn=1.08883;
+    const fx = f(x/Xn), fy = f(y/Yn), fz = f(z/Zn);
+    return { L: 116*fy - 16, a: 500*(fx - fy), b: 200*(fy - fz) };
+    function f(t){ return t>Math.pow(6/29,3) ? Math.cbrt(t) : (t/(3*Math.pow(6/29,2)) + 4/29); }
+  }
+  function rgbToLab(r,g,b){ const xyz=rgbToXyz(r,g,b); return xyzToLab(xyz.x, xyz.y, xyz.z); }
+  function deltaE(a,b){ const dL=a.L-b.L, da=a.a-b.a, db=a.b-b.b; return Math.sqrt(dL*dL+da*da+db*db); }
+
+  // Contraste texto (blanco/negro) simple
+  function luminance(r,g,b){
+    const Rs=srgbToLin(r), Gs=srgbToLin(g), Bs=srgbToLin(b);
+    return 0.2126*Rs + 0.7152*Gs + 0.0722*Bs;
+  }
+  function bestTextColor(r,g,b){
+    const L = luminance(r,g,b);
+    return (L > 0.55) ? '#0b0f1a' : '#ffffff';
+  }
+
+  // ---- Tabla Pantone (subset aproximado con equivalentes sRGB) ----
+  // Fuente: aproximaciones comunes (no oficiales).
+  const PANTONE = [
+    { name:'Pantone Yellow C',     hex:'#FEDD00' },
+    { name:'Pantone 123 C',        hex:'#FFC600' },
+    { name:'Pantone 1375 C',       hex:'#FFA300' },
+    { name:'Pantone 165 C',        hex:'#FF6A13' },
+    { name:'Pantone 172 C',        hex:'#FF5000' },
+    { name:'Pantone 186 C',        hex:'#C8102E' },
+    { name:'Pantone 199 C',        hex:'#D50032' },
+    { name:'Pantone Rubine Red C', hex:'#CE0058' },
+    { name:'Pantone 214 C',        hex:'#C6007E' },
+    { name:'Pantone 2592 C',       hex:'#9E2A9C' },
+    { name:'Pantone 266 C',        hex:'#6A2DA8' },
+    { name:'Pantone Violet C',     hex:'#4E2B8A' },
+    { name:'Pantone 286 C',        hex:'#0033A0' },
+    { name:'Pantone 300 C',        hex:'#005EB8' },
+    { name:'Pantone 3005 C',       hex:'#0077C8' },
+    { name:'Pantone 7686 C',       hex:'#1D428A' },
+    { name:'Pantone 7461 C',       hex:'#2CACE2' },
+    { name:'Pantone 7705 C',       hex:'#007681' },
+    { name:'Pantone 321 C',        hex:'#008C8E' },
+    { name:'Pantone 3272 C',       hex:'#00A3AD' },
+    { name:'Pantone 3405 C',       hex:'#00B140' },
+    { name:'Pantone 354 C',        hex:'#00B140' }, /* cercano a 3405 */
+    { name:'Pantone 347 C',        hex:'#009A44' },
+    { name:'Pantone 368 C',        hex:'#64A70B' },
+    { name:'Pantone 375 C',        hex:'#97D700' },
+    { name:'Pantone 381 C',        hex:'#CEDC00' },
+    { name:'Pantone 421 C',        hex:'#B7B8BD' },
+    { name:'Pantone Cool Gray 7C', hex:'#97999B' },
+    { name:'Pantone 431 C',        hex:'#5B6770' },
+    { name:'Pantone 433 C',        hex:'#1F2A44' },
+    { name:'Pantone Black C',      hex:'#2D2926' },
+    { name:'Pantone Process Cyan', hex:'#00A9E0' },
+    { name:'Pantone Process Magenta', hex:'#EC008C' },
+    { name:'Pantone Process Yellow',  hex:'#FEDD00' },
+    { name:'Pantone Process Black',   hex:'#191919' }
+  ].map(p => ({...p, rgb: hexToRgb(p.hex), lab: rgbToLab(...Object.values(hexToRgb(p.hex)))}));
+
+  function nearestPantone(r,g,b){
+    const lab = rgbToLab(r,g,b);
+    let best = null, bestD = Infinity;
+    for(const p of PANTONE){
+      const d = deltaE(lab, p.lab);
+      if(d < bestD){ bestD = d; best = p; }
+    }
+    return { name: best.name, hex: best.hex, deltaE: Math.round(bestD*10)/10 };
+  }
+
+  // ---- UI ----
+  function setStatus(msg){ statusChip.textContent = msg; }
+
+  function applyColor(rgb){
+    const {r,g,b} = rgb;
+    const hex = rgbToHex(r,g,b).toUpperCase();
+
+    // UI preview
+    swatchTop.style.background = hex;
+    const textColor = bestTextColor(r,g,b);
+    swatchText.style.color = textColor;
+    contrastChip.style.color = '#fff';
+    contrastChip.textContent = (textColor==='#ffffff') ? 'Texto: Blanco' : 'Texto: Oscuro';
+
+    // Values
+    const cmyk = rgbToCmyk(r,g,b);
+    const pant = nearestPantone(r,g,b);
+
+    hexVal.textContent = hex;
+    rgbVal.textContent = `${r}, ${g}, ${b}`;
+    cmykVal.textContent = `${cmyk.c}% C, ${cmyk.m}% M, ${cmyk.y}% Y, ${cmyk.k}% K`;
+    pantoneVal.textContent = `${pant.name} (${pant.hex})`;
+    pantoneChip.textContent = `Pantone: ${pant.name}`;
+    pantoneChip.style.borderColor = 'rgba(230,232,239,.2)';
+
+    // Inputs synced
+    picker.value = hex;
+    hexInput.value = hex;
+    rgbInput.value = `${r}, ${g}, ${b}`;
+
+    setStatus('Color aplicado');
+  }
+
+  function hexOrDefault(v, defHex){
+    const m = String(v).trim().replace('#','').toLowerCase();
+    if(/^[0-9a-f]{6}$/.test(m)) return '#'+m;
+    return defHex;
+  }
+
+  // Listeners
+  picker.addEventListener('input', () => {
+    const rgb = hexToRgb(picker.value);
+    if(rgb) applyColor(rgb);
+  });
+
+  applyBtn.addEventListener('click', ()=>{
+    // Prioridad: hexInput si válido; si no, rgbInput
+    const hx = hexOrDefault(hexInput.value, null);
+    if(hx){
+      const rgb = hexToRgb(hx);
+      if(rgb) return applyColor(rgb);
+    }
+    const prgb = parseRgbText(rgbInput.value);
+    if(prgb) return applyColor(prgb);
+    setStatus('Entrada inválida. Usa #RRGGBB o r,g,b');
+  });
+
+  // Eyedropper API (si disponible)
+  eyedropBtn.addEventListener('click', async ()=>{
+    if(!window.EyeDropper){
+      setStatus('Eyedropper no soportado en este navegador');
+      return;
+    }
+    try{
+      const ed = new EyeDropper();
+      const result = await ed.open();
+      const rgb = hexToRgb(result.sRGBHex);
+      if(rgb) applyColor(rgb);
+    }catch(e){
+      setStatus('Selección cancelada');
+    }
+  });
+
+  // Copiar
+  function copyText(txt){
+    navigator.clipboard?.writeText(txt).then(()=>setStatus('Copiado')).catch(()=>setStatus('No se pudo copiar'));
+  }
+  $$('.copy').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const sel = btn.getAttribute('data-copy');
+      const el = $(sel);
+      if(el) copyText(el.textContent.trim());
+    });
+  });
+  copyAll.addEventListener('click', ()=>{
+    const txt = [
+      `HEX: ${hexVal.textContent}`,
+      `RGB: ${rgbVal.textContent}`,
+      `CMYK: ${cmykVal.textContent}`,
+      `Pantone (aprox.): ${pantoneVal.textContent}`
+    ].join(' | ');
+    copyText(txt);
+  });
+
+  // Estado inicial
+  applyColor(hexToRgb('#33c1a8'));
+})();
+</script>
+</body>
+</html>
